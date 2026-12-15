@@ -1,0 +1,615 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  DEPARTMENT_HEAD
+  STAFF
+}
+
+enum AccountStatus {
+  PENDING_ACTIVATION
+  ACTIVE
+  SUSPENDED
+}
+
+enum RegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  INVITATION_SENT
+  COMPLETED
+  CANCELLED
+}
+
+enum AssetStatus {
+  IN_USE
+  IN_STORE
+  UNDER_REPAIR
+  DISPOSED
+}
+
+enum TransferStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum HistoryEventType {
+  REGISTERED
+  ASSIGNED
+  TRANSFERRED
+  RETURNED
+  STATUS_CHANGED
+  LOCATION_CHANGED
+  DETAILS_UPDATED
+  DISPOSED
+  RESTORED
+}
+
+enum VerificationScope {
+  COLLEGE
+  DEPARTMENT
+}
+
+enum VerificationStatus {
+  DRAFT
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ReservationStatus {
+  REQUESTED
+  APPROVED
+  CHECKED_OUT
+  RETURNED
+  REJECTED
+  CANCELLED
+  OVERDUE
+}
+
+enum ProcurementType {
+  NEW_PURCHASE
+  REPLACEMENT
+}
+
+enum ProcurementStatus {
+  SUBMITTED
+  DEPARTMENT_APPROVED
+  ADMIN_REVIEW
+  APPROVED
+  ORDERED
+  RECEIVED
+  REJECTED
+  CANCELLED
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum OtpPurpose {
+  LOGIN
+  EMAIL_VERIFY
+  PHONE_VERIFY
+  PASSWORD_RESET
+  RECOVERY_CONTACT_VERIFY
+}
+
+enum NotificationType {
+  APPROVAL
+  INVITATION
+  ASSET_ASSIGNED
+  TRANSFER
+  RESERVATION
+  PROCUREMENT
+  WARRANTY
+  VERIFICATION
+  ACCOUNT
+  SYSTEM
+}
+
+model Department {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  code        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  users  User[]
+  assets Asset[]
+
+  @@map("departments")
+}
+
+model User {
+  id                   String        @id @default(uuid()) @db.Uuid
+  fullName             String
+  email                String        @unique
+  phone                String?       @unique
+  employeeId           String?       @unique
+  role                 UserRole
+  departmentId         String?       @db.Uuid
+  accountStatus        AccountStatus @default(PENDING_ACTIVATION)
+  passwordHash         String?
+  emailVerifiedAt      DateTime?     @db.Timestamptz(6)
+  phoneVerifiedAt      DateTime?     @db.Timestamptz(6)
+  recoveryEmail        String?
+  recoveryPhone        String?
+  recoveryVerifiedAt   DateTime?     @db.Timestamptz(6)
+  failedLoginAttempts  Int           @default(0)
+  lockedUntil          DateTime?     @db.Timestamptz(6)
+  lastLoginAt          DateTime?     @db.Timestamptz(6)
+  suspendedAt          DateTime?     @db.Timestamptz(6)
+  suspensionReason     String?
+  createdAt            DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime      @updatedAt @db.Timestamptz(6)
+
+  department    Department?         @relation(fields: [departmentId], references: [id])
+  sessions      Session[]
+  passkeys      PasskeyCredential[]
+  notifications Notification[]
+
+  @@index([departmentId, role])
+  @@index([accountStatus])
+  @@index([role])
+  @@map("users")
+}
+
+model EmployeeRecord {
+  id                String   @id @default(uuid()) @db.Uuid
+  employeeId        String   @unique
+  fullName          String
+  departmentId      String   @db.Uuid
+  email             String
+  phone             String?
+  isActive          Boolean  @default(true)
+  approvedByUserId  String?  @db.Uuid
+  approvedAt        DateTime? @db.Timestamptz(6)
+  createdAt         DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(6)
+
+  @@map("employee_records")
+}
+
+model AdminSetupCode {
+  id               String    @id @default(uuid()) @db.Uuid
+  codeHash         String    @unique
+  label            String?
+  expiresAt        DateTime  @db.Timestamptz(6)
+  consumedAt       DateTime? @db.Timestamptz(6)
+  consumedByUserId String?   @db.Uuid
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@map("admin_setup_codes")
+}
+
+model RegistrationRequest {
+  id               String             @id @default(uuid()) @db.Uuid
+  fullName         String
+  employeeId       String
+  requestedRole    UserRole
+  departmentId     String             @db.Uuid
+  email            String
+  phone            String
+  status           RegistrationStatus @default(PENDING)
+  reviewedByUserId String?            @db.Uuid
+  reviewedAt       DateTime?          @db.Timestamptz(6)
+  rejectionReason  String?
+  createdAt        DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+  @@map("registration_requests")
+}
+
+model RegistrationInvitation {
+  id               String        @id @default(uuid()) @db.Uuid
+  requestId        String?       @db.Uuid
+  userId           String        @db.Uuid
+  invitedEmail     String
+  assignedRole     UserRole
+  departmentId     String?       @db.Uuid
+  tokenHash        String        @unique
+  invitedByUserId  String        @db.Uuid
+  sentAt           DateTime?     @db.Timestamptz(6)
+  expiresAt        DateTime      @db.Timestamptz(6)
+  consumedAt       DateTime?     @db.Timestamptz(6)
+  createdAt        DateTime      @default(now()) @db.Timestamptz(6)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("registration_invitations")
+}
+
+model PasskeyCredential {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  credentialId String    @unique
+  publicKey    Bytes
+  counter      Int       @default(0)
+  transports   String[]  @default([])
+  deviceType   String?
+  backedUp     Boolean   @default(false)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+  lastUsedAt   DateTime? @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("passkey_credentials")
+}
+
+model Session {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  tokenHash  String    @unique
+  userAgent  String?
+  ipAddress  String?   @db.Inet
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  lastSeenAt DateTime  @default(now()) @db.Timestamptz(6)
+  expiresAt  DateTime  @db.Timestamptz(6)
+  revokedAt  DateTime? @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model OtpChallenge {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String?   @db.Uuid
+  purpose     OtpPurpose
+  destination String
+  codeHash    String
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  expiresAt   DateTime  @db.Timestamptz(6)
+  consumedAt  DateTime? @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([destination, purpose, createdAt])
+  @@index([expiresAt])
+  @@map("otp_challenges")
+}
+
+model RecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  codeHash  String    @unique
+  usedAt    DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("recovery_codes")
+}
+
+model AssetCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  codePrefix  String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  assets Asset[]
+
+  @@map("asset_categories")
+}
+
+model Asset {
+  id                   String      @id @default(uuid()) @db.Uuid
+  assetCode            String      @unique
+  publicToken          String      @unique
+  name                 String
+  categoryId           String      @db.Uuid
+  departmentId         String      @db.Uuid
+  building             String?
+  room                 String
+  locationNotes        String?
+  status               AssetStatus @default(IN_STORE)
+  purchaseDate         DateTime    @db.Date
+  purchaseCost         Decimal     @db.Decimal(12, 2)
+  vendor               String?
+  purchaseReference    String?
+  manufacturer         String?
+  model                String?
+  serialNumber         String?     @unique
+  description          String?
+  isBookable           Boolean     @default(false)
+  procurementRequestId String?     @db.Uuid
+  createdByUserId      String      @db.Uuid
+  createdAt            DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime    @updatedAt @db.Timestamptz(6)
+  disposedAt           DateTime?   @db.Timestamptz(6)
+  disposalReason       String?
+  rowVersion           Int         @default(0)
+
+  department  Department            @relation(fields: [departmentId], references: [id])
+  category    AssetCategory         @relation(fields: [categoryId], references: [id])
+  assignments AssetAssignment[]
+  transfers   AssetTransferRequest[]
+  history     AssetHistory[]
+  reservations AssetReservation[]
+  warranty    WarrantyRecord?
+
+  @@index([departmentId, status])
+  @@index([categoryId])
+  @@index([status])
+  @@index([serialNumber])
+  @@index([name])
+  @@map("assets")
+}
+
+model AssetCodeCounter {
+  departmentId String @db.Uuid
+  categoryId   String @db.Uuid
+  nextValue    Int    @default(1)
+
+  @@id([departmentId, categoryId])
+  @@map("asset_code_counters")
+}
+
+model AssetAssignment {
+  id                          String    @id @default(uuid()) @db.Uuid
+  assetId                     String    @db.Uuid
+  departmentId                String    @db.Uuid
+  assignedToUserId            String    @db.Uuid
+  assignedByUserId            String    @db.Uuid
+  assignedAt                  DateTime  @default(now()) @db.Timestamptz(6)
+  endedAt                     DateTime? @db.Timestamptz(6)
+  endReason                   String?
+  purposeNotes                String?
+  handoverConfirmedAt         DateTime? @db.Timestamptz(6)
+  handoverConfirmedByUserId   String?   @db.Uuid
+  handoverChecklist           Json?
+  returnCondition             String?
+  createdAt                   DateTime  @default(now()) @db.Timestamptz(6)
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+  @@index([assignedToUserId])
+  @@index([departmentId, endedAt])
+  @@map("asset_assignments")
+}
+
+model AssetTransferRequest {
+  id                    String         @id @default(uuid()) @db.Uuid
+  assetId               String         @db.Uuid
+  requestedByUserId     String         @db.Uuid
+  currentHolderUserId   String?        @db.Uuid
+  targetUserId          String?        @db.Uuid
+  targetDepartmentId    String?        @db.Uuid
+  reason                String
+  status                TransferStatus @default(REQUESTED)
+  reviewedByUserId      String?        @db.Uuid
+  reviewedAt            DateTime?      @db.Timestamptz(6)
+  decisionNote          String?
+  resultingAssignmentId String?        @db.Uuid
+  createdAt             DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime       @updatedAt @db.Timestamptz(6)
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+  @@index([requestedByUserId, status])
+  @@index([status])
+  @@map("asset_transfer_requests")
+}
+
+model AssetHistory {
+  id              Int           @id @default(autoincrement())
+  assetId         String        @db.Uuid
+  eventType       HistoryEventType
+  actorUserId     String?       @db.Uuid
+  occurredAt      DateTime      @default(now()) @db.Timestamptz(6)
+  fromStatus      AssetStatus?
+  toStatus        AssetStatus?
+  departmentId    String?       @db.Uuid
+  assignedToUserId String?      @db.Uuid
+  summary         String
+  metadata        Json?
+  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId, occurredAt])
+  @@index([eventType])
+  @@map("asset_history")
+}
+
+model VerificationSession {
+  id               String             @id @default(uuid()) @db.Uuid
+  name             String
+  scope            VerificationScope
+  departmentId     String?            @db.Uuid
+  sessionDate      DateTime           @db.Date
+  status           VerificationStatus @default(DRAFT)
+  createdByUserId  String             @db.Uuid
+  startedAt        DateTime?          @db.Timestamptz(6)
+  completedAt      DateTime?          @db.Timestamptz(6)
+  expectedCount    Int                @default(0)
+  verifiedCount    Int                @default(0)
+  notes            String?
+  createdAt        DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @db.Timestamptz(6)
+
+  expected VerificationExpectedAsset[]
+  scans    VerificationScan[]
+
+  @@index([status, sessionDate])
+  @@map("verification_sessions")
+}
+
+model VerificationExpectedAsset {
+  id         String   @id @default(uuid()) @db.Uuid
+  sessionId  String   @db.Uuid
+  assetId    String   @db.Uuid
+  expectedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  session VerificationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, assetId])
+  @@index([assetId])
+  @@map("verification_expected_assets")
+}
+
+model VerificationScan {
+  id               Int      @id @default(autoincrement())
+  sessionId        String   @db.Uuid
+  assetId          String   @db.Uuid
+  scannedByUserId  String   @db.Uuid
+  scannedAt        DateTime @default(now()) @db.Timestamptz(6)
+  isWithinScope    Boolean
+  note             String?
+
+  session VerificationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, assetId])
+  @@index([sessionId, scannedAt])
+  @@map("verification_scans")
+}
+
+model AssetReservation {
+  id                   String            @id @default(uuid()) @db.Uuid
+  assetId              String            @db.Uuid
+  requestedByUserId    String            @db.Uuid
+  departmentId         String            @db.Uuid
+  purpose              String
+  startAt              DateTime          @db.Timestamptz(6)
+  endAt                DateTime          @db.Timestamptz(6)
+  status               ReservationStatus @default(REQUESTED)
+  approvedByUserId     String?           @db.Uuid
+  approvedAt           DateTime?         @db.Timestamptz(6)
+  checkedOutByUserId   String?           @db.Uuid
+  checkedOutAt         DateTime?         @db.Timestamptz(6)
+  returnedByUserId     String?           @db.Uuid
+  returnedAt           DateTime?         @db.Timestamptz(6)
+  rejectionReason      String?
+  cancelledAt          DateTime?         @db.Timestamptz(6)
+  createdAt            DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime          @updatedAt @db.Timestamptz(6)
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId, startAt])
+  @@index([requestedByUserId, status])
+  @@index([status])
+  @@map("asset_reservations")
+}
+
+model ProcurementRequest {
+  id                        String            @id @default(uuid()) @db.Uuid
+  requestNumber             String            @unique
+  requestType               ProcurementType
+  departmentId              String            @db.Uuid
+  requestedByUserId         String            @db.Uuid
+  categoryId                String            @db.Uuid
+  quantity                  Int
+  reason                    String
+  priority                  Priority          @default(NORMAL)
+  estimatedCost             Decimal?          @db.Decimal(12, 2)
+  existingAssetId           String?           @db.Uuid
+  status                    ProcurementStatus @default(SUBMITTED)
+  departmentReviewedByUserId String?          @db.Uuid
+  departmentReviewedAt      DateTime?         @db.Timestamptz(6)
+  departmentReviewNote      String?
+  adminReviewedByUserId     String?           @db.Uuid
+  adminReviewedAt           DateTime?         @db.Timestamptz(6)
+  adminReviewNote           String?
+  orderedAt                 DateTime?         @db.Timestamptz(6)
+  receivedAt                DateTime?         @db.Timestamptz(6)
+  createdAt                 DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt                 DateTime          @updatedAt @db.Timestamptz(6)
+
+  @@index([departmentId, status])
+  @@index([requestedByUserId])
+  @@index([status, createdAt])
+  @@map("procurement_requests")
+}
+
+model WarrantyRecord {
+  id                     String   @id @default(uuid()) @db.Uuid
+  assetId                String   @unique @db.Uuid
+  vendor                 String?
+  warrantyStart          DateTime? @db.Date
+  warrantyEnd            DateTime? @db.Date
+  serviceProvider        String?
+  serviceContractRef     String?
+  serviceContractDetails String?
+  nextServiceAt          DateTime? @db.Date
+  reminderDays           Int[]    @default([30, 15, 7])
+  isActive               Boolean  @default(true)
+  createdAt              DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime @updatedAt @db.Timestamptz(6)
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([warrantyEnd])
+  @@index([nextServiceAt])
+  @@map("warranty_records")
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType
+  title     String
+  body      String
+  linkUrl   String?
+  readAt    DateTime?        @db.Timestamptz(6)
+  dedupeKey String?
+  createdAt DateTime         @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  actorUserId String?  @db.Uuid
+  action      String
+  entityType  String
+  entityId    String?
+  summary     String
+  metadata    Json?
+  ipAddress   String?  @db.Inet
+  userAgent   String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  id              String   @id @default(uuid()) @db.Uuid
+  key             String   @unique
+  value           Json
+  updatedByUserId String?  @db.Uuid
+  updatedAt       DateTime @updatedAt @db.Timestamptz(6)
+
+  @@map("system_settings")
+}

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+coverage/
+.playwright/
+playwright-report/
+test-results/
+package-lock.json
+*.log
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.eslintcache

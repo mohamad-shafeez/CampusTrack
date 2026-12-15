@@ -1,0 +1,52 @@
+{
+  "name": "@campustrack/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CampusTrack API server",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "db:generate": "cd .. && prisma generate --schema server/prisma/schema.prisma",
+    "db:migrate": "cd .. && prisma migrate dev --schema server/prisma/schema.prisma --name init --skip-seed",
+    "db:deploy": "cd .. && prisma migrate deploy --schema server/prisma/schema.prisma",
+    "db:push": "cd .. && prisma db push --schema server/prisma/schema.prisma",
+    "db:constraints": "cd .. && prisma db execute --file server/prisma/sql/constraints.sql --schema server/prisma/schema.prisma",
+    "db:seed": "cd .. && tsx server/prisma/seed.ts",
+    "db:setup": "cd .. && prisma migrate dev --schema server/prisma/schema.prisma --name init --skip-seed && prisma db execute --file server/prisma/sql/constraints.sql --schema server/prisma/schema.prisma && tsx server/prisma/seed.ts",
+    "db:reset": "cd .. && prisma migrate dev --schema server/prisma/schema.prisma --name init --skip-seed && prisma migrate reset --schema server/prisma/schema.prisma --force --skip-seed && prisma db execute --file server/prisma/sql/constraints.sql --schema server/prisma/schema.prisma && tsx server/prisma/seed.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@campustrack/shared": "*",
+    "@prisma/client": "^6.19.3",
+    "@simplewebauthn/server": "^14.2.0",
+    "argon2": "^0.45.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "helmet": "^8.0.0",
+    "nodemailer": "^10.6.6",
+    "pino": "^9.5.0",
+    "qrcode": "^1.5.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.2",
+    "@types/nodemailer": "^8.0.2",
+    "@types/qrcode": "^1.5.6",
+    "@types/supertest": "^6.0.2",
+    "prisma": "^6.19.3",
+    "supertest": "^7.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "~5.7.2",
+    "vitest": "^3.0.5"
+  }
+}
