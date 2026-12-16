@@ -10,6 +10,22 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: campustrack
+          POSTGRES_PASSWORD: campustrack
+          POSTGRES_DB: campustrack
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U campustrack -d campustrack"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://campustrack:campustrack@localhost:5432/campustrack?schema=public
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,6 +39,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Generate Prisma client and apply schema
+        run: |
+          npm --prefix server run db:generate
+          npm --prefix server run db:deploy
+          npm --prefix server run db:constraints
+
       - name: Lint
         run: npm run lint
 
@@ -31,3 +53,10 @@ jobs:
 
       - name: Test
         run: npm test
+
+      - name: Build
+        run: npm run build
+
+
+      - name: Build
+        run: npm run build
