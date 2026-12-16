@@ -495,7 +495,7 @@ docs/
 
 ## ⚠️ Unverified and deferred
 
-The following are **not** complete and must not be represented as verified:
+The following are **not** complete 
 
 - The production Docker image builds and passes a local HTTP smoke test (healthy container, migrations/constraints, `/api/health`, SPA HTML, and hashed assets). Public deployment is still pending. HTTPS/reverse-proxy, SMTP, production WebAuthn RP ID, backups, and a deployment pipeline require environment-specific configuration.
 - Automated coverage is still modest: 18 unit/API/UI tests, 2 Playwright role-flow tests, and a four-test real-life integration suite. The full setup-through-warranty suite, broader concurrency coverage, an accessibility pass, and a 500-asset performance pass remain outstanding.
