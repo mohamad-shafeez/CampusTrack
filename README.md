@@ -180,7 +180,7 @@ CampusTrack@2026
 | 👑 Admin | Ananya Rao | `admin@campustrack.local` | Administration |
 | 🏛️ Department Head | Rahul Menon | `head.cse@campustrack.local` | Computer Science |
 | 🏛️ Department Head | Meera Iyer | `head.ece@campustrack.local` | Electronics |
-| 👤 Staff | Shafeez Ahmed | `staff@campustrack.local` | Computer Science |
+| 👤 Staff | Shafeez  | `staff@campustrack.local` | Computer Science |
 | 👤 Staff | Priya Nair | `priya@campustrack.local` | Computer Science |
 | 👤 Staff | Arjun Das | `arjun@campustrack.local` | Electronics |
 
