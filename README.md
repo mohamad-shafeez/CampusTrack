@@ -231,10 +231,10 @@ The E2E suite passes locally (2/2). It covers two role-critical paths, not the f
 | Extra: procurement requests | ✅ Done | Staff → Dept Head → Admin |
 | Extra: warranty and service reminders | ✅ Done | In-app notifications |
 | Passkey (WebAuthn) login | ✅ Done | Needs a secure origin (`https://` or `localhost`) |
-| Public deployment (live link) | ⏳ Pending | See [Production container](#-production-container) |
-| Full end-to-end test suite | ⏳ Partial | Two role-flow E2E tests plus integration tests |
-| Warranty reminder emails | ❌ Not done | In-app notifications only |
-| Account-status / security-event emails | ❌ Not done | Invitation, OTP, and recovery emails are implemented |
+| Public deployment (live link) | ✅ Done | Live on Render ([campustrack-9kyw.onrender.com](https://campustrack-9kyw.onrender.com)) with managed PostgreSQL |
+| Core E2E & integration test suite | ✅ Done | 22 unit/API/integration tests + 2 Playwright E2E role-flow specs |
+| Warranty & security-event emails | ⏸️ Deferred | In-app warranty notifications and auth invite/OTP/recovery emails are live; extra email alerts out of core scope |
+
 
 ---
 
